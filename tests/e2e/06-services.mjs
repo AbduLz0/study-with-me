@@ -39,12 +39,24 @@ for (const [id, name, model] of [["groq", "Groq", "qwen/qwen3.8-27b"], ["deepsee
     await app.keys("c"); await app.click("Teach this slide");
     await app.text(`Send this slide to ${name}?`); await app.click("That's fine");
     await app.until(() => app.has('[data-testid="lesson"][data-status="playing"]'), "no lesson");
-    await app.wait(1500); await app.shot(`62-${id}`);
+    await app.until(() => app.has('[data-testid="lesson-ink"] path.stroke:not(.casing)'), "nothing was drawn");
+    await app.wait(900); await app.shot(`62-${id}`);
     const r = ai.state.requests.at(-1);
     assert.equal(r.service, id); assert.equal(r.images.length, 1); assert(r.text.includes("1000,1000"));
     const { messages, ...rest } = r.raw;
     const words = JSON.stringify(rest).length + r.system.length + r.text.length;
     console.log(`     about ${Math.round(words / 4) + 2048 * r.images.length} tokens in, room for ${r.raw.max_completion_tokens ?? r.raw.max_tokens}`);
+  });
+  await step(`${name}: explains a selected area`, async () => {
+    await closeLesson();
+    await app.keys("c"); await app.click("Explain an area");
+    await app.wait(500);
+    await app.drag(await app.css('[data-testid="select-layer"]'), [0.05, 0.1], [0.6, 0.5]);
+    await app.until(() => /selected the area/.test(ai.state.requests.at(-1).text), "the area was not sent");
+    await app.until(() => app.has('[data-testid="lesson-ink"] path.stroke:not(.casing)'), "nothing was drawn");
+    const r = ai.state.requests.at(-1);
+    assert.equal(r.images.length, id === "groq" ? 1 : 2);
+    assert.equal(r.text.includes("second image"), id !== "groq");
   });
 }
 await step("daily and per-minute limits are explained", async () => {
