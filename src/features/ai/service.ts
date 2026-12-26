@@ -129,7 +129,8 @@ export async function chat(o: { file: LectureFile; slide: number; history: ChatT
   await ensureReady();
   const m = await slideMaterial(o.file, o.slide, o.selection);
   const past = o.history.slice(-HISTORY);
-  while (past[0]?.role === "assistant") past.shift();
+  // Conversations must open with the student, but Nib's opening question still matters when they answer it.
+  if (past[0]?.role === "assistant") past.unshift({ role: "user", content: "Explain this slide to me.", slide: past[0].slide });
   const messages: AiMessage[] = [
     ...past.map((t) => ({ role: t.role, text: t.role === "user" ? `(On slide ${t.slide}) ${t.content}` : t.content })),
     { role: "user", text: `${m.brief}\n\n${chatRules}\n\nStudent: ${o.message}`, images: m.images },

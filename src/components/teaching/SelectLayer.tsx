@@ -16,7 +16,7 @@ export function SelectionShade({ selection, height, strong }: { selection: Selec
   const hole = selection.shape === "ellipse" ? `M${x} ${y + h / 2}a${w / 2} ${h / 2} 0 1 0 ${w} 0a${w / 2} ${h / 2} 0 1 0 ${-w} 0Z` : `M${x} ${y}h${w}v${h}h${-w}Z`;
   return (
     <svg viewBox={`0 0 1000 ${height}`} aria-hidden data-testid="selection-shade">
-      <path d={`M0 0H1000V${height}H0Z${hole}`} fillRule="evenodd" fill="#30333c" opacity={strong ? 0.26 : 0.1} style={{ transition: "opacity 300ms" }} />
+      <path d={`M0 0H1000V${height}H0Z${hole}`} fillRule="evenodd" fill="#30333c" opacity={strong ? 0.26 : 0.05} style={{ transition: "opacity 300ms" }} />
       <path d={hole} fill="none" stroke="var(--accent)" strokeWidth="3" strokeDasharray={strong ? undefined : "9 7"} />
     </svg>
   );

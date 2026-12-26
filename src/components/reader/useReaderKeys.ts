@@ -28,6 +28,8 @@ export function useReaderKeys() {
       if (mod && e.key.toLowerCase() === "f") { e.preventDefault(); return useReader.setState({ panel: "search" }); }
       if (e.key === "F11") { e.preventDefault(); return void toggleFullscreen(); }
       if (e.key === "Escape") {
+        // A closing panel must not keep the keyboard, or the next shortcut would be typed into it.
+        if (target.closest("input, textarea")) target.blur();
         if (r.tool !== "none") return useReader.setState({ tool: "none" });
         if (c.menuOpen) return c.set({ menuOpen: false });
         if (c.chatOpen) return c.set({ chatOpen: false });

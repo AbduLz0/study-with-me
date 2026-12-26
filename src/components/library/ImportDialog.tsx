@@ -101,7 +101,7 @@ export function ImportDialog({ paths }: { paths: string[] }) {
                   <input aria-label="Title" className="field" value={r.title} maxLength={160} onChange={(e) => edit(r.path, { title: e.target.value })} />
                   <input aria-label="Chapter" className="field" value={r.chapter} list={listId} maxLength={160} onChange={(e) => edit(r.path, { chapter: e.target.value })} />
                 </div>
-              ) : <span className="min-w-0 flex-1 truncate font-[540]">{r.title}</span>}
+              ) : <span className="min-w-0 flex-1 truncate font-[540]">{r.state.is === "failed" ? r.name : r.title}</span>}
               {r.state.is === "working" && <span role="status" className="text-[0.87rem] text-ink-2">{STAGES[r.state.stage]}</span>}
               {r.state.is === "queued" && <span className="text-[0.87rem] text-ink-3">Waiting</span>}
               {r.state.is === "duplicate" && <Button size="sm" disabled={busy} onClick={() => void run([r], true)}>Add a second copy</Button>}

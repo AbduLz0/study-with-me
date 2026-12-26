@@ -1,6 +1,5 @@
 import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, Droplet, Expand, Highlighter, LayoutGrid, Maximize2, Minus, MoveHorizontal, NotebookPen, Plus, Search, Settings } from "lucide-react";
 import { motion } from "motion/react";
-import { useState } from "react";
 import { IconButton } from "@/components/ui";
 import { inkColor } from "@/lib/colors";
 import type { InkColor } from "@/lib/types";
@@ -38,15 +37,16 @@ export function TopBar({ hidden }: { hidden: boolean }) {
 
 export function PageBar({ hidden }: { hidden: boolean }) {
   const { slide, file, zoom, fit, goTo, setZoom, setFit } = useReader();
-  const [typing, setTyping] = useState<string | null>(null);
   const total = file?.pageCount ?? 1;
   return (
     <motion.div className={`chrome ${hidden ? "away" : ""} absolute inset-0 grid place-items-center`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <nav aria-label="Slides and zoom" className="flex items-center gap-1 rounded-2xl bg-surface px-1.5 py-1 shadow-2">
         <IconButton tip="top" icon={ChevronLeft} label="Previous slide" disabled={slide <= 1} onClick={() => goTo(slide - 1)} />
         <label className="flex items-center gap-1 text-[0.92rem] text-ink-2">
-          <input aria-label="Slide number" inputMode="numeric" className="w-10 rounded-lg bg-transparent py-1 text-right font-[560] text-ink hover:bg-surface-2 focus:bg-surface-2" value={typing ?? slide}
-            onFocus={(e) => { setTyping(String(slide)); e.target.select(); }} onChange={(e) => setTyping(e.target.value.replace(/\D/g, ""))} onBlur={() => { if (typing) goTo(Number(typing)); setTyping(null); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+          {/* Clicking selects the old number. WebKit would drop that selection when the mouse button is released. */}
+          <input key={slide} aria-label="Slide number" inputMode="numeric" className="w-10 rounded-lg bg-transparent py-1 text-right font-[560] text-ink hover:bg-surface-2 focus:bg-surface-2" defaultValue={slide}
+            onFocus={(e) => e.target.select()} onMouseUp={(e) => { e.preventDefault(); e.currentTarget.select(); }} onBlur={(e) => { const n = Number(e.target.value.replace(/\D/g, "")); if (n && n !== slide) goTo(n); else e.target.value = String(slide); }}
+            onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { e.currentTarget.value = String(slide); e.currentTarget.blur(); } }} />
           <span className="pr-1">of {total}</span>
         </label>
         <IconButton tip="top" icon={ChevronRight} label="Next slide" disabled={slide >= total} onClick={() => goTo(slide + 1)} />

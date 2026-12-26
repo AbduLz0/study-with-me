@@ -99,7 +99,7 @@ export function SlideStage({ top, side }: { top: number; side: number }) {
   const selection = lesson?.slide === slide ? lesson.selection : undefined;
   const speaking = lesson && lesson.steps.length > 0;
   return (
-    <div ref={stage} className="min-h-0 flex-1 overflow-auto" data-testid="stage">
+    <div ref={stage} className={`min-h-0 flex-1 ${fit === "slide" && zoom <= 1 ? "overflow-hidden" : "overflow-auto"}`} data-testid="stage">
       <div className="grid min-h-full min-w-fit place-content-center" style={{ padding: `${top}px ${side}px 14px` }}>
         {room.w > 0 && (
           <div ref={paper} key={slide} data-testid="slide" role="img" aria-label={`Slide ${slide}${lines.length ? `: ${lines.map((l) => l.text).join(". ").slice(0, 1500)}` : ""}`} className="slide slide-turn" style={{ width, height, ["--turn" as string]: direction }}>

@@ -38,6 +38,8 @@ interface CompanionStore {
   stopLesson(): void;
   keepDrawings(): Promise<void>;
   setMuted(muted: boolean): void;
+  /** Says yes to the question Nib ended the lesson with. */
+  acceptOffer(): void;
   send(message: string): Promise<void>;
   loadChat(documentId: number): Promise<void>;
   clearChat(): Promise<void>;
@@ -147,6 +149,13 @@ export const useCompanion = create<CompanionStore>((set, get) => {
       useApp.getState().toast("Drawings kept on this slide.", "good");
     },
     setMuted(muted) { useSettings.getState().setIn("voice", { enabled: !muted }); player?.setSpeaker(makeSpeaker()); },
+    acceptOffer() {
+      const { lesson } = get();
+      if (!lesson?.ask) return;
+      set((s) => ({ chatOpen: true, items: [...s.items, { id: nextItem++, role: "assistant", content: lesson.ask, slide: lesson.slide }] }));
+      patchLesson({ ask: "" });
+      void get().send("Yes, please.");
+    },
     async send(message) {
       const { file, slide, doc } = useReader.getState();
       const text = message.trim();

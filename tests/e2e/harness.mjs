@@ -9,16 +9,18 @@ export const root = fileURLToPath(new URL("../..", import.meta.url));
 export const artifacts = path.join(root, "tests/e2e/.artifacts");
 export const fixture = (n) => path.join(artifacts, "fixtures", n);
 export { By, Key, until };
+/** Each test file gets its own port so they can run side by side. */
+const PORT = Number(process.env.SWM_PORT ?? 4444);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function launch(dataDir, binary = process.env.SWM_BINARY ?? path.join(root, "src-tauri/target/debug/study-with-me")) {
   mkdirSync(path.join(artifacts, "shots"), { recursive: true });
-  const driver = spawn("tauri-driver", ["--port", "4444", "--native-port", "4445"], { env: { ...process.env, SWM_DATA_DIR: dataDir }, stdio: ["ignore", "ignore", "ignore"], detached: true });
+  const driver = spawn("tauri-driver", ["--port", String(PORT), "--native-port", String(PORT + 1)], { env: { ...process.env, SWM_DATA_DIR: dataDir }, stdio: ["ignore", "ignore", "ignore"], detached: true });
   await wait(900);
   const caps = new Capabilities();
   caps.set("tauri:options", { application: binary });
   caps.setBrowserName("wry");
-  const d = await new Builder().withCapabilities(caps).usingServer("http://127.0.0.1:4444/").build();
+  const d = await new Builder().withCapabilities(caps).usingServer(`http://127.0.0.1:${PORT}/`).build();
   await d.manage().setTimeouts({ script: 60_000 });
   const app = {
     d, wait,
@@ -47,3 +49,33 @@ export async function launch(dataDir, binary = process.env.SWM_BINARY ?? path.jo
   };
   return app;
 }
+
+/** Runs named steps and stops with a screenshot at the first failure. */
+export function runner(file, getApp, cleanup = () => {}) {
+  return async (name, fn) => {
+    const t = Date.now();
+    try { await fn(); console.log(`ok   ${name} (${Date.now() - t} ms)`); } catch (e) {
+      const app = getApp();
+      await app.shot(`FAILED-${file}`).catch(() => {});
+      console.log(`FAIL ${name}\n${e.stack}`);
+      await app.quit();
+      cleanup();
+      process.exit(1);
+    }
+  };
+}
+
+/** Skips onboarding: one semester, one course, the given files imported through the real dialog, and the first one open. */
+export async function seed(app, files, settings = {}) {
+  await app.invoke("save_settings", { settings: { onboarded: true, voice: { enabled: false }, farewell: false, ...settings } });
+  const semester = await app.invoke("create_item", { kind: "semester", parentId: null, name: "Spring" });
+  await app.invoke("create_item", { kind: "course", parentId: semester, name: "Security" });
+  await app.js("location.reload()");
+  await app.text("Security");
+  await app.wait(500);
+  await app.drop(...files.map(fixture));
+  await app.click(`Add ${files.length} file`);
+  await app.click(files.length > 1 ? "Open the first one" : "Open it");
+  await app.ready(1);
+}
+export const connected = (ai) => ({ ai: { provider: "custom", baseUrl: ai.url, models: { custom: "mock-tutor" }, consent: ["custom"] } });

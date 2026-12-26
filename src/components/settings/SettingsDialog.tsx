@@ -17,7 +17,7 @@ import { useSettings } from "@/stores/settings";
 
 const SECTIONS: { id: SettingsSection; label: string; icon: LucideIcon }[] = [
   { id: "general", label: "General", icon: SlidersHorizontal }, { id: "study", label: "Study", icon: BookOpen }, { id: "companion", label: "Nib", icon: Droplet },
-  { id: "ai", label: "AI connection", icon: KeyRound }, { id: "voice", label: "Voice", icon: AudioLines }, { id: "privacy", label: "Privacy and storage", icon: Folder },
+  { id: "ai", label: "AI connection", icon: KeyRound }, { id: "voice", label: "Voice", icon: AudioLines }, { id: "privacy", label: "Privacy", icon: Folder },
 ];
 
 export function SettingsDialog() {

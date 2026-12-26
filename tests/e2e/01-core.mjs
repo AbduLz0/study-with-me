@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fixture, Key, launch } from "./harness.mjs";
+import { fixture, Key, launch, runner } from "./harness.mjs";
 import { startMockAi } from "./mock-ai.mjs";
 
 const data = mkdtempSync(path.join(tmpdir(), "swm-"));
 const ai = await startMockAi();
 let app = await launch(data);
-const step = async (name, fn) => { const t = Date.now(); try { await fn(); console.log(`ok   ${name} (${Date.now() - t} ms)`); } catch (e) { await app.shot("FAILED").catch(() => {}); console.log(`FAIL ${name}\n${e.stack}`); await app.quit(); ai.close(); process.exit(1); } };
+const step = runner("core", () => app, () => ai.close());
 
 await step("welcome screen", async () => { await app.text("Your study space, made a little friendlier."); await app.shot("01-welcome"); await app.click("Get started"); });
 await step("semester and course", async () => {
@@ -116,6 +116,11 @@ await step("pause, next, previous, repeat", async () => {
   await app.until(async () => (await lesson("status")) === "finished", "did not finish", 25_000);
   await app.text("Want me to show you an example?");
   await app.shot("18-finished");
+  await app.click("Yes, please");
+  await app.text("Think of an open padlock");
+  assert.match(ai.state.requests.at(-1).text, /Yes, please/);
+  assert.equal(ai.state.requests.at(-1).turns, 4, "Nib must see its own question");
+  await app.keys(Key.ESCAPE);
   await app.click("Previous step"); await app.until(async () => (await lesson("step")) === "1", "previous");
   await app.click("Keep drawings"); await app.text("Drawings kept on this slide.");
 });
@@ -125,7 +130,7 @@ await step("ask a follow-up", async () => {
   await app.text("Think of an open padlock");
   await app.button("Show me on the slide");
   await app.shot("19-chat");
-  assert.equal(ai.state.requests.at(-1).turns, 2);
+  await app.until(() => ai.state.requests.at(-1).turns === 6, "the follow-up should carry the conversation so far");
 });
 await step("close mid-session and come back to the same slide", async () => {
   await app.quit();

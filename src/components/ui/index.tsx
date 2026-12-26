@@ -58,12 +58,12 @@ export function Dialog({ title, hideTitle, onClose, children, width = 520, foote
   useFocusTrap(ref);
   return createPortal(
     <div className="fixed inset-0 z-50 grid place-items-center p-5" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose?.(); } }}>
-      <motion.div className="absolute inset-0 bg-[#3a372c]/25" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16 }} onClick={onClose} />
+      <motion.div className="absolute inset-0 bg-[#3a372c]/18" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16 }} onClick={onClose} />
       <motion.div ref={ref} role="dialog" aria-modal aria-labelledby={id} tabIndex={-1} style={{ width }}
         className={`relative flex max-h-full max-w-full flex-col overflow-hidden rounded-[1.4rem] bg-surface shadow-3 outline-none ${className}`}
         initial={{ opacity: 0, y: 14, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 420, damping: 34 }}>
         <div className={hideTitle ? "sr-only" : "flex items-center justify-between gap-4 px-6 pt-5 pb-1"}><h2 id={id} className="text-[1.2rem]">{title}</h2>{onClose && !hideTitle && <IconButton icon={X} label="Close" onClick={onClose} className="-mr-2" />}</div>
-        <div className={`min-h-0 flex-1 overflow-y-auto ${hideTitle ? "" : "px-6 pt-2 pb-6"}`}>{children}</div>
+        <div className={`min-h-0 flex-1 overflow-x-hidden overflow-y-auto ${hideTitle ? "" : "px-6 pt-2 pb-6"}`}>{children}</div>
         {footer && <div className="flex items-center justify-end gap-2 border-t border-line bg-surface px-6 py-4">{footer}</div>}
       </motion.div>
     </div>, document.body);
