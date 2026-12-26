@@ -37,7 +37,7 @@ export function LessonDock() {
   return (
     <motion.section aria-label="Explanation" data-testid="lesson" data-status={player.status} data-step={player.index} className="absolute inset-0 flex justify-center border-t border-line bg-surface px-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       {/* Nib sits in the space on the left while explaining. */}
-      <div className="flex w-full max-w-[56rem] flex-col justify-center gap-2.5 pl-[116px]">
+      <div className="flex w-full max-w-[56rem] flex-col justify-center gap-2.5 pb-5 pl-[116px]">
         <div className="flex min-h-[3.4rem] items-center gap-4">
           <div className="max-h-[4.7rem] min-w-0 flex-1 overflow-y-auto">
             <p dir="auto" aria-live="polite" data-testid="caption" className={`selectable text-[1.06rem] leading-[1.45] ${error && !step ? "text-peach-ink" : ""}`}>{caption}</p>
