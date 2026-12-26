@@ -1,0 +1,65 @@
+/* Every color, size, shadow and timing in the app comes from here. */
+:root {
+  --paper: #fafaf8;
+  --surface: #ffffff;
+  --surface-2: #f4f4f0;
+  --surface-3: #ebebe6;
+  --line: #e7e6e0;
+  --line-strong: #d6d5cd;
+  --ink: #30333c;
+  --ink-2: #5f6370;
+  --ink-3: #757986;
+
+  --accent: #648fe8;
+  --accent-strong: #4470cc;
+  --accent-soft: #edf2fd;
+  --lavender: #a796e6;
+  --lavender-soft: #f2effc;
+  --mint: #63b897;
+  --mint-soft: #e8f5ef;
+  --mint-ink: #2f7a5d;
+  --peach: #ee9f7c;
+  --peach-soft: #fdf0ea;
+  --peach-ink: #a8512b;
+  --rose: #e592ab;
+  --sand: #d8b46a;
+
+  /* Drawing inks: strong enough to read on white slides and on photos. */
+  --draw-blue: #3f74e0;
+  --draw-yellow: #eab020;
+  --draw-mint: #2fa57d;
+  --draw-peach: #e9764a;
+  --draw-lavender: #8a70de;
+
+  --shadow-1: 0 1px 2px rgb(52 50 40 / 0.05), 0 2px 8px -2px rgb(52 50 40 / 0.06);
+  --shadow-2: 0 2px 4px rgb(52 50 40 / 0.04), 0 10px 28px -8px rgb(52 50 40 / 0.14);
+  --shadow-3: 0 4px 10px rgb(52 50 40 / 0.05), 0 24px 60px -16px rgb(52 50 40 / 0.24);
+  --shadow-slide: 0 0 0 1px rgb(52 50 40 / 0.06), 0 1px 3px rgb(52 50 40 / 0.05), 0 18px 44px -20px rgb(52 50 40 / 0.22);
+
+  --font-ui: "Figtree Variable", "Noto Sans Arabic Variable", system-ui, sans-serif;
+  --font-hand: "Patrick Hand", "Noto Sans Arabic Variable", cursive;
+
+  --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
+  --fast: 130ms;
+  --medium: 240ms;
+  font-size: 16px;
+}
+:root[data-text="small"] { font-size: 15px; }
+:root[data-text="large"] { font-size: 18px; }
+
+/* A dimmer, warmer room for late reading. Slides stay untouched. */
+:root[data-theme="evening"] {
+  --paper: #f1ebdf;
+  --surface: #faf6ed;
+  --surface-2: #ece5d7;
+  --surface-3: #e1d9c8;
+  --line: #ded5c3;
+  --line-strong: #c9bea8;
+  --ink: #37332c;
+  --ink-2: #5d574c;
+  --ink-3: #6f685b;
+  --accent-soft: #e3e7f0;
+  --lavender-soft: #ebe5ec;
+  --mint-soft: #dfeadd;
+  --peach-soft: #f5e2d4;
+}

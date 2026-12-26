@@ -1,0 +1,74 @@
+@import "tailwindcss";
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/noto-sans-arabic";
+@import "@fontsource/patrick-hand";
+@import "./tokens.css";
+@import "./reader.css";
+@import "./nib.css";
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-lavender: var(--lavender);
+  --color-lavender-soft: var(--lavender-soft);
+  --color-mint: var(--mint);
+  --color-mint-soft: var(--mint-soft);
+  --color-mint-ink: var(--mint-ink);
+  --color-peach: var(--peach);
+  --color-peach-soft: var(--peach-soft);
+  --color-peach-ink: var(--peach-ink);
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+  --shadow-3: var(--shadow-3);
+  --font-sans: var(--font-ui);
+  --font-hand: var(--font-hand);
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    background: var(--paper); color: var(--ink); font-family: var(--font-ui); font-size: 0.9375rem; line-height: 1.5;
+    -webkit-font-smoothing: antialiased; overflow: hidden; user-select: none; -webkit-user-select: none; cursor: default;
+  }
+  h1, h2, h3 { font-weight: 620; letter-spacing: -0.015em; line-height: 1.2; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button, a, [role="menuitem"], select, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  input, textarea, select, .selectable { user-select: text; -webkit-user-select: text; }
+  :focus { outline: none; }
+  :focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+  ::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+  * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+}
+
+@layer components {
+  .field {
+    width: 100%; min-height: 2.4rem; padding: 0.45rem 0.75rem; border-radius: 0.65rem; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+    transition: border-color var(--fast), box-shadow var(--fast);
+  }
+  .field::placeholder { color: var(--ink-3); }
+  .field:hover { border-color: var(--ink-3); }
+  .field:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  select.field { appearance: none; padding-right: 2rem; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23757986' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E") no-repeat right 0.75rem center; }
+  input[type="range"] { accent-color: var(--accent-strong); height: 1.5rem; cursor: pointer; }
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes appear { from { opacity: 0; } }
+.rise { animation: rise var(--medium) var(--ease) backwards; }
+
+/* "Gentle" keeps fades and drops movement. "None" drops both. The system setting always wins. */
+:root[data-motion="none"] *, :root[data-motion="none"] *::before, :root[data-motion="none"] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

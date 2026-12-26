@@ -1,0 +1,7 @@
+node_modules
+dist
+src-tauri/target
+src-tauri/gen/schemas
+public/pdfjs
+tests/e2e/.artifacts
+*.log

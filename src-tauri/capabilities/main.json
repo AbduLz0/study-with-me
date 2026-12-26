@@ -1,0 +1,26 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "What the main window may do. No shell or general file access.",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:default",
+    "core:webview:default",
+    "core:window:default",
+    "core:window:allow-set-fullscreen",
+    "core:window:allow-destroy",
+    "core:window:allow-close",
+    "dialog:allow-open",
+    "dialog:allow-save",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://platform.claude.com/*" },
+        { "url": "https://platform.openai.com/*" },
+        { "url": "https://aistudio.google.com/*" },
+        { "url": "https://elevenlabs.io/*" },
+        { "url": "https://www.libreoffice.org/*" }
+      ]
+    }
+  ]
+}

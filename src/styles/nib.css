@@ -1,0 +1,54 @@
+/* Nib's body language. Each mood is a class set on .nib; see DESIGN_HANDOFF.md. Only transforms and opacity move. */
+.nib { display: block; width: 100%; height: 100%; overflow: visible; }
+.nib * { transform-box: fill-box; }
+.nib .body { transform-origin: 50% 100%; }
+.nib .tip { transform-origin: 40% 100%; }
+.nib .eyes { transform-origin: 50% 50%; transition: transform 260ms var(--ease); }
+.nib .lids { transform-origin: 50% 50%; }
+.nib .arm { transform-origin: 20% 90%; transition: transform 320ms var(--ease); }
+.nib .arm-left { transform-origin: 80% 90%; }
+.nib .pen { opacity: 0; transition: opacity 200ms; }
+.nib .cheeks { transition: opacity 260ms; opacity: 0.75; }
+.nib .mark { opacity: 0; transition: opacity 240ms; }
+
+@keyframes nib-breathe { 50% { transform: scale(1.015, 0.985); } }
+@keyframes nib-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.08); } }
+@keyframes nib-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(4deg); } }
+@keyframes nib-think { 0%, 100% { transform: translate(3px, -4px); } 50% { transform: translate(-3px, -4px); } }
+@keyframes nib-dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.35; } 30% { transform: translateY(-4px); opacity: 1; } }
+@keyframes nib-talk { 0%, 100% { transform: scaleY(0.45); } 30% { transform: scaleY(1); } 55% { transform: scaleY(0.6); } 78% { transform: scaleY(0.95); } }
+@keyframes nib-hop { 0%, 100% { transform: translateY(0) scale(1); } 15% { transform: scale(1.05, 0.93); } 45% { transform: translateY(-14px) scale(0.98, 1.04); } 80% { transform: scale(1.04, 0.95); } }
+@keyframes nib-spark { 0% { transform: translate(0, 10px) scale(0.2); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; } }
+@keyframes nib-write { 0%, 100% { transform: rotate(-34deg); } 50% { transform: rotate(-22deg); } }
+
+.nib.moves .body { animation: nib-breathe 4.2s ease-in-out infinite; }
+.nib.moves .tip { animation: nib-sway 5.4s ease-in-out infinite; }
+.nib.moves .lids { animation: nib-blink 5.2s infinite; }
+.nib.moves.lively .body { animation-duration: 2.8s; }
+.nib.moves.lively .tip { animation-duration: 2.6s; }
+
+.nib.listening .body { transform: rotate(-3deg); }
+.nib.listening.moves .body { animation: none; }
+.nib.curious .eyes { transform: translateY(-3px) scale(1.12); }
+.nib.curious .tip { transform: rotate(10deg); animation: none; }
+.nib.thinking .eyes { transform: translate(2px, -4px); }
+.nib.thinking.moves .eyes { animation: nib-think 2.8s ease-in-out infinite; }
+.nib.thinking .dots { opacity: 1; }
+.nib.thinking.moves .dots circle { animation: nib-dot 1.2s infinite; }
+.nib.thinking.moves .dots circle:nth-child(2) { animation-delay: 0.16s; }
+.nib.thinking.moves .dots circle:nth-child(3) { animation-delay: 0.32s; }
+.nib.speaking .talk { transform-origin: 50% 0; }
+.nib.speaking.moves .talk { animation: nib-talk 0.62s ease-in-out infinite; }
+.nib.speaking .arm-right, .nib.explaining .arm-right { transform: rotate(-30deg); }
+.nib.speaking.moves .arm-right, .nib.explaining.moves .arm-right { animation: nib-write 1.7s ease-in-out infinite; }
+.nib.speaking .pen, .nib.explaining .pen { opacity: 1; }
+.nib.happy .cheeks, .nib.celebrating .cheeks { opacity: 1; }
+.nib.happy .arm-left { transform: rotate(24deg); }
+.nib.happy .arm-right { transform: rotate(-24deg); }
+.nib.celebrating .arm-left { transform: rotate(70deg); }
+.nib.celebrating .arm-right { transform: rotate(-70deg); }
+.nib.celebrating.moves .body { animation: nib-hop 0.72s var(--ease) 3; }
+.nib.celebrating.moves .sparks circle { animation: nib-spark 1.1s ease-out 2 backwards; }
+.nib.resting.moves .body { animation-duration: 6.5s; }
+.nib.resting .tip { transform: rotate(-12deg); animation: none; }
+.nib.resting .zz { opacity: 0.7; }
