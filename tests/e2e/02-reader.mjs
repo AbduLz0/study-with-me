@@ -24,6 +24,8 @@ await step("mouse wheel turns one page per flick", async () => {
   await app.ready(2);
 });
 await step("type a slide number", async () => {
+  // Controls fade while reading, so move the mouse as a person would.
+  await app.d.actions().move({ x: 600, y: 300 }).move({ x: 620, y: 420, duration: 80 }).perform(); await app.wait(300);
   const i = await app.css('[aria-label="Slide number"]');
   await i.click(); await app.keys("5", Key.ENTER);
   await app.ready(5);

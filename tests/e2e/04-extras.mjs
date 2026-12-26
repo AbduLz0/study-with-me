@@ -85,8 +85,8 @@ await step("search across the library", async () => {
 });
 await step("closing says goodbye and quits", async () => {
   await app.invoke("save_settings", { settings: { ...(await app.invoke("get_settings")), farewell: true, startup: "resume" } });
-  await app.js("location.reload()");
-  await app.until(() => app.has('[data-testid="slide"]'), "should open the last lecture");
+  await app.js("window.beforeReload = true; location.reload()");
+  await app.until(async () => !(await app.js("return window.beforeReload === true")) && (await app.has('[data-testid="slide"]')), "should open the last lecture");
   await app.ready(await app.slide());
   app.js("window.__TAURI_INTERNALS__.invoke('plugin:window|close', { label: 'main' })").catch(() => {});
   await app.text("I'll keep your place ready."); await app.shot("71-goodbye");
