@@ -59,7 +59,7 @@ export function Onboarding() {
                 <h1 className="text-[2.1rem]">Your study space, made a little friendlier.</h1>
                 <p className="mt-3 text-[1.05rem] text-ink-2">I'm Nib. I'll sit beside your slides and help when something doesn't click.</p>
                 <ol className="mt-8 grid grid-cols-3 gap-4 text-[0.93rem]">
-                  {["Add your study materials", "Open any lecture", "Ask me whenever you need help"].map((t, n) => <li key={t} className="grid justify-items-center gap-2"><span className="grid size-9 place-items-center rounded-full bg-accent-soft font-[620] text-accent-strong">{n + 1}</span>{t}</li>)}
+                  {["Add your study materials", "Open any lecture", "Ask me whenever you need help"].map((t, n) => <li key={t} className="grid content-start justify-items-center gap-2"><span className="grid size-9 place-items-center rounded-full bg-accent-soft font-[620] text-accent-strong">{n + 1}</span>{t}</li>)}
                 </ol>
                 <Button tone="primary" size="lg" className="mt-9" onClick={() => setStep("semester")}>Get started</Button>
               </div>

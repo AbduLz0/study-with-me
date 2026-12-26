@@ -121,7 +121,7 @@ await step("400 slides stay quick", async () => {
   const big = (await app.invoke("get_library")).flatMap((s) => s.courses).flatMap((c) => c.chapters).flatMap((h) => h.documents).find((d) => d.title.startsWith("big"));
   const t0 = Date.now();
   if (await app.hasText("Courses")) await (await app.d.findElement(By.xpath("//*[normalize-space(text())=\"Courses\"]/following::*[normalize-space(text())=\"Security\"][1]"))).click();
-  await (await app.text(big.title)).click();
+  await (await app.d.wait(async () => (await app.d.findElements(By.xpath(`//*[normalize-space(text())="${big.title}"]`)))[1], 8000)).click();
   await app.ready(1);
   console.log(`     opened in ${Date.now() - t0} ms`);
   const t = Date.now();

@@ -47,6 +47,7 @@ export async function launch(dataDir, binary = process.env.SWM_BINARY ?? path.jo
     ready: (n) => app.until(async () => (await d.findElement(By.css('[data-testid="picture"]')).getAttribute("data-ready")) === String(n), `slide ${n} was not drawn`),
     async quit() { try { await d.quit(); } catch {} try { process.kill(-driver.pid); } catch {} await wait(500); },
   };
+  await app.until(() => app.js("return document.readyState === 'complete' && !!document.querySelector('#root > *')"), "the app did not start", 20_000);
   return app;
 }
 

@@ -124,6 +124,24 @@ pub fn converter_available() -> bool {
 
 async fn convert(store_root: &Path, source: &Path, out_dir: &Path) -> Result<()> {
     let (program, lead) = find_office().ok_or_else(|| AppError::new("converter_missing", ""))?;
+    // A snap may not read hidden folders such as ~/.local/share, so it works in its own folder instead.
+    let snap_room = match snap_folder(Path::new(&program)) {
+        Some(d) => {
+            std::fs::create_dir_all(&d)?;
+            Some(tempfile::Builder::new().prefix("study-with-me-").tempdir_in(d)?)
+        }
+        None => None,
+    };
+    let final_dir = out_dir;
+    let moved;
+    let (source, out_dir, store_root) = match &snap_room {
+        Some(room) => {
+            moved = room.path().join(source.file_name().unwrap_or_default());
+            std::fs::copy(source, &moved)?;
+            (moved.as_path(), room.path(), room.path())
+        }
+        None => (source, out_dir, store_root),
+    };
     let profile = store_root.join("converter-profile");
     std::fs::create_dir_all(&profile)?;
     let profile = profile.display().to_string().replace('\\', "/").replace(' ', "%20");
@@ -155,8 +173,19 @@ async fn convert(store_root: &Path, source: &Path, out_dir: &Path) -> Result<()>
     if !made.is_file() || !looks_right(&made, "pdf") {
         return Err(AppError::new("convert_failed", "no output"));
     }
-    std::fs::rename(made, out_dir.join("slides.pdf"))?;
+    if snap_room.is_some() {
+        std::fs::copy(made, final_dir.join("slides.pdf"))?;
+    } else {
+        std::fs::rename(made, final_dir.join("slides.pdf"))?;
+    }
     Ok(())
+}
+
+/// The folder a snap-packaged LibreOffice is allowed to use, or None for every other kind of install.
+fn snap_folder(program: &Path) -> Option<PathBuf> {
+    let real = std::fs::canonicalize(program).ok()?;
+    let is_snap = program.starts_with("/snap") || real.ends_with("bin/snap");
+    is_snap.then(|| std::env::var_os("HOME").map(|h| Path::new(&h).join("snap/libreoffice/common"))).flatten()
 }
 
 #[derive(Serialize)]
