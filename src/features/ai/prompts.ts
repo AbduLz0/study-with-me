@@ -47,7 +47,7 @@ How to draw:
 - Point at what is already on the slide. Do not redraw it and do not cover it.
 - For words, give the line id (and the phrase, if only part of the line matters). For diagrams, pictures and formulas, give a tight box measured on the full slide image.
 - Use one to three drawings in most steps, and none when nothing on the slide matches. Set cue to the words in your speech where each drawing should appear.
-- circle or rectangle picks something out. underline and highlight are for text. arrow shows a relationship, from one thing to another. point is a quick "look here". number marks an order. label adds a few words in empty space beside a thing. spotlight dims the rest, so use it rarely.
+- circle or rectangle picks something out. underline and highlight are for text. arrow shows a relationship, from one thing to another. point is a quick "look here". number marks an order. label adds a few words beside a thing: target the thing itself, and the app finds free space next to it. spotlight dims the rest, so use it rarely.
 - Keep one color for one idea across the whole explanation.`,
   ].filter(Boolean).join("\n\n");
 }
