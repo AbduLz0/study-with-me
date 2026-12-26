@@ -85,16 +85,18 @@ await step("select an area and consent once", async () => {
 });
 await step("lesson starts, draws and stays aligned", async () => {
   await app.until(() => app.has('[data-testid="lesson"][data-status="playing"]'), "lesson never played");
-  await app.wait(1800);
+  await app.until(() => app.has('[data-testid="lesson-ink"] path.stroke:not(.casing)'), "the circle was never drawn");
+  await app.click("Pause");
+  await app.wait(900);
   await app.shot("14-step1");
   const req = ai.state.requests.at(-1);
   assert.equal(req.images.length, 2, "full slide plus close-up");
   assert.match(req.text, /The student selected the area/);
   assert.match(req.text, /Public key \(e, n\)/);
-  // The circle must sit around the real words, wherever the slide is on screen.
-  const probe = () => app.js(`const s = document.querySelector('[data-testid=slide]').getBoundingClientRect(); const c = document.querySelector('[data-testid=lesson-ink] path.stroke:not(.casing)').getBoundingClientRect(); return [(c.x + c.width/2 - s.x)/s.width, (c.y + c.height/2 - s.y)/s.height]`);
+  // The words "Public key (e, n)" are centred at 0.392, 0.263 of this slide. The circle must stay on them at any window size.
+  const probe = () => app.js(`const s = document.querySelector('[data-testid=slide]').getBoundingClientRect(), c = document.querySelector('[data-testid=lesson-ink] path.stroke:not(.casing)').getBoundingClientRect(); return [(c.x + c.width/2 - s.x)/s.width, (c.y + c.height/2 - s.y)/s.height]`);
   const before = await probe();
-  assert(Math.abs(before[0] - 5.5 / 13.333) < 0.02 && Math.abs(before[1] - 1.95 / 7.5) < 0.03, `circle is at ${before}`);
+  assert(Math.abs(before[0] - 0.392) < 0.01 && Math.abs(before[1] - 0.263) < 0.015, `circle is at ${before}`);
   await app.d.manage().window().setRect({ width: 1000, height: 700 });
   await app.wait(700);
   const after = await probe();
@@ -104,7 +106,7 @@ await step("lesson starts, draws and stays aligned", async () => {
 });
 const lesson = (a) => app.css('[data-testid="lesson"]').then((e) => e.getAttribute(`data-${a}`));
 await step("pause, next, previous, repeat", async () => {
-  await app.click("Pause"); assert.equal(await lesson("status"), "paused");
+  assert.equal(await lesson("status"), "paused");
   const at = await lesson("step"); await app.wait(1500); assert.equal(await lesson("step"), at);
   await (await app.css('[aria-label="Next step"]')).click();
   await app.until(async () => Number(await lesson("step")) === Number(at) + 1, "next did not move");
