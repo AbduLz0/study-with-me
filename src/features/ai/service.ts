@@ -32,6 +32,8 @@ export const currentModel = () => {
   return ai.provider ? ai.models[ai.provider] || PROVIDERS[ai.provider].models[0]?.id || "" : "";
 };
 
+const limits = () => { const { ai } = getSettings(); return PROVIDERS[ai.provider ?? "custom"].limits; };
+
 interface Call { system: string; messages: AiMessage[]; schema: unknown; onText?: (all: string) => void; signal?: AbortSignal }
 
 async function call({ system, messages, schema, onText, signal }: Call): Promise<string> {
@@ -48,7 +50,7 @@ async function call({ system, messages, schema, onText, signal }: Call): Promise
   try {
     const reply = await ipc.aiStream(
       id,
-      { provider: ai.provider, model: currentModel(), baseUrl: custom ? ai.baseUrl : null, system: system + form, messages, schema, maxTokens: custom ? 6000 : 16000 },
+      { provider: ai.provider, model: currentModel(), baseUrl: custom ? ai.baseUrl : null, system: system + form, messages, schema, maxTokens: limits().reply },
       (t) => { all += t; onText?.(all); },
     );
     const now = getSettings().ai;
@@ -75,10 +77,10 @@ function learner(documentId: number) {
 
 async function slideMaterial(file: LectureFile, slide: number, selection?: Selection) {
   const { at, profile } = learner(file.id);
-  const m = await gather(file, slide, getSettings().ai.provider!, selection);
+  const m = await gather(file, slide, { provider: getSettings().ai.provider!, model: currentModel(), images: limits().images }, selection);
   const brief = slideBrief({
     course: at?.course.name ?? "Not given", chapter: at?.chapter.name ?? "Not given", document: at?.document.title ?? "Lecture",
-    slide, slideCount: file.pageCount, lines: m.lines, before: m.before, after: m.after, space: m.space, selection,
+    slide, slideCount: file.pageCount, lines: m.lines, before: m.before, after: m.after, space: m.space, selection, maxLines: limits().lines, closeUp: m.images.length > 1,
   });
   return { ...m, brief, system: systemPrompt(profile) };
 }
@@ -104,7 +106,7 @@ export interface TeachOptions { file: LectureFile; slide: number; selection?: Se
 export async function teach({ file, slide, selection, onStep, signal }: TeachOptions): Promise<{ ask: string }> {
   await ensureReady();
   const m = await slideMaterial(file, slide, selection);
-  const messages: AiMessage[] = [{ role: "user", text: `${m.brief}\n\n${selection ? ASK.region : ASK.slide}`, images: m.images }];
+  const messages: AiMessage[] = [{ role: "user", text: `${m.brief}\n\n${selection ? ASK.region : ASK.slide}${limits().brief ? ` ${ASK.brief}` : ""}`, images: m.images }];
   for (let attempt = 0; ; attempt++) {
     const reader = stepReader(m.lines, m.space, onStep);
     let given = 0;
@@ -167,7 +169,6 @@ const quizQuestion = z.object({
 export type QuizQuestion = z.infer<typeof quizQuestion> & { documentId: number };
 
 export interface QuizSource { file: LectureFile; slides: number[]; count: number; scope: string }
-const MATERIAL_LIMIT = 28_000;
 
 /** Keeps only sound questions. A broken one is dropped rather than shown. */
 export const readQuiz = (raw: unknown) => {
@@ -184,9 +185,9 @@ export async function makeQuiz({ file, slides, count, scope }: QuizSource, signa
     if (t) texts.push(`[Slide ${n}]\n${t}`);
   }
   // Long chapters: shorten every slide evenly instead of cutting off the end.
-  const each = Math.max(160, Math.floor(MATERIAL_LIMIT / Math.max(1, texts.length)));
+  const each = Math.max(160, Math.floor(limits().material / Math.max(1, texts.length)));
   let images: string[] | undefined;
-  if (slides.length === 1) images = [(await gather(file, slides[0]!, getSettings().ai.provider!)).images[0]!];
+  if (slides.length === 1) images = [(await gather(file, slides[0]!, { provider: getSettings().ai.provider!, model: currentModel(), images: 1 })).images[0]!];
   if (!texts.length && !images) throw appError("quiz_no_text");
   const text = await call({
     system: systemPrompt(profile), signal, schema: quizSchema,

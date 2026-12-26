@@ -13,15 +13,16 @@ export function pictureSize(width: number, height: number): Space {
   return at(long);
 }
 
-/** Gemini reports positions on a 0 to 1000 grid. The others answer in pixels. */
-export const spaceFor = (provider: AiProvider, picture: Space): Space => (provider === "gemini" ? { width: 1000, height: 1000 } : picture);
+/** Claude and GPT answer in pixels. Gemini, Qwen and services that resize the picture first do better on a 0 to 1000 grid. */
+export const spaceFor = (provider: AiProvider, model: string, picture: Space): Space =>
+  ["gemini", "groq", "deepseek"].includes(provider) || /gemini|gemma|qwen|deepseek/i.test(model) ? { width: 1000, height: 1000 } : picture;
 
-export async function gather(file: LectureFile, slide: number, provider: AiProvider, selection?: Selection) {
+export async function gather(file: LectureFile, slide: number, use: { provider: AiProvider; model: string; images: number }, selection?: Selection) {
   const size = await file.size(slide);
   const picture = pictureSize(size.width, size.height);
   const lines = await file.lines(slide).catch((): TextLine[] => []);
   const images = [toJpeg(await file.paint(slide, picture.width))];
-  if (selection) {
+  if (selection && use.images > 1) {
     const area = pad(selection.box, 0.015);
     const { w, h } = boxSize(area);
     const long = Math.max(w * size.width, h * size.height);
@@ -31,7 +32,7 @@ export async function gather(file: LectureFile, slide: number, provider: AiProvi
   }
   const nearby = async (n: number) =>
     n < 1 || n > file.pageCount ? "" : (await file.lines(n).catch((): TextLine[] => [])).map((l) => l.text).join(" / ").slice(0, 500);
-  return { lines, images, space: spaceFor(provider, picture), before: await nearby(slide - 1), after: await nearby(slide + 1) };
+  return { lines, images, space: spaceFor(use.provider, use.model, picture), before: await nearby(slide - 1), after: await nearby(slide + 1) };
 }
 
 function fadeOutsideEllipse(c: HTMLCanvasElement) {

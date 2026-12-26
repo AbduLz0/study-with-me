@@ -18,6 +18,9 @@
         { "url": "https://platform.claude.com/*" },
         { "url": "https://platform.openai.com/*" },
         { "url": "https://aistudio.google.com/*" },
+        { "url": "https://console.groq.com/*" },
+        { "url": "https://platform.deepseek.com/*" },
+        { "url": "https://openrouter.ai/*" },
         { "url": "https://elevenlabs.io/*" },
         { "url": "https://www.libreoffice.org/*" }
       ]

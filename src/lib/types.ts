@@ -1,7 +1,7 @@
 /** Shapes shared with the backend (src-tauri/src/library.rs and friends). */
 export type ItemKind = "semester" | "course" | "chapter" | "document";
 export type FitMode = "slide" | "width";
-export type AiProvider = "anthropic" | "openai" | "gemini" | "custom";
+export type AiProvider = "anthropic" | "openai" | "gemini" | "groq" | "deepseek" | "openrouter" | "custom";
 export type VoiceProvider = "system" | "gemini" | "elevenlabs";
 export type KeyName = AiProvider | "elevenlabs";
 

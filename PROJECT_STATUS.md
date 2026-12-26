@@ -29,11 +29,12 @@ These were driven end to end on Linux in the installed desktop app, with real Po
 - **Chapter quizzes** use the first three lectures of a chapter.
 - **PowerPoint animations** appear in their final state. Exact looks depend on LibreOffice and on having the same fonts.
 - **Languages.** Nib can explain and speak in 12 languages. The app's own buttons are in English.
+- **Groq, DeepSeek and OpenRouter only offer models that can see pictures**, because Nib reads the slide as an image. Groq's free plan allows 8,000 tokens a minute, so Nib sends one picture and asks for shorter lessons there, and a very dense slide may still be too big. Vision on Groq is a preview model that Groq may change.
 - **OpenAI voice is left out on purpose.** OpenAI is shutting down its speech models on 6 January 2027. OpenAI still works for explanations. Use the computer's voice, Gemini or ElevenLabs for speech.
 
 ## Not tested
 
-- **Real AI accounts.** No Claude, OpenAI, Gemini or ElevenLabs key was available. Request formats follow each provider's current documentation and are tested against local servers that imitate them. How good the explanations are, and how well a real model places its drawings, still needs a try with a real key.
+- **Real AI accounts.** No Claude, OpenAI, Gemini, Groq, DeepSeek, OpenRouter or ElevenLabs key was available. Request formats follow each provider's current documentation and are tested against local servers that imitate them. How good the explanations are, and how well a real model places its drawings, still needs a try with a real key.
 - **Windows.** The installer was built on Linux and has never been run. It is not signed.
 - **macOS.** Never built.
 - LibreOffice installed as a snap or flatpak. There is code for both.

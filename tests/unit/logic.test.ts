@@ -12,7 +12,7 @@ import type { TextLine } from "@/lib/types";
 vi.mock("@/lib/ipc", () => ({ ipc: {} }));
 vi.mock("@/features/documents/pdf", () => ({ LectureFile: class {}, toJpeg: () => "" }));
 const { readQuiz, stepReader } = await import("@/features/ai/service");
-const { pictureSize } = await import("@/features/ai/context");
+const { pictureSize, spaceFor } = await import("@/features/ai/context");
 
 const lines: TextLine[] = [{ text: "Public key encryption", box: [0.1, 0.1, 0.5, 0.15] }, { text: "Private key", box: [0.1, 0.3, 0.3, 0.35] }];
 const space = { width: 1000, height: 500 };
@@ -130,5 +130,15 @@ describe("settings, pictures and messages", () => {
   });
   it("only offers models the account has", () => {
     expect(modelChoices("anthropic", ["claude-sonnet-5-6", "claude-x"]).map((m) => m.id)).toEqual(["claude-sonnet-5-6", "claude-x"]);
+  });
+  it("leaves out models that cannot see slides", () => {
+    expect(modelChoices("groq", ["openai/gpt-oss-120b", "whisper-large-v3", "qwen/qwen3-32b", "qwen/qwen3.8-27b"]).map((m) => m.id)).toEqual(["qwen/qwen3.8-27b"]);
+    expect(modelChoices("deepseek", ["deepseek-v4-pro", "deepseek-flash"]).map((m) => m.id)).toEqual(["deepseek-flash"]);
+  });
+  it("measures on the grid each model expects", () => {
+    const picture = { width: 1540, height: 866 };
+    expect(spaceFor("anthropic", "claude-sonnet-5-6", picture)).toBe(picture);
+    expect(spaceFor("openrouter", "anthropic/claude-sonnet-5.6", picture)).toBe(picture);
+    for (const [p, m] of [["groq", "qwen/qwen3.8-27b"], ["openrouter", "google/gemini-3.8-flash"]] as const) expect(spaceFor(p, m, picture)).toEqual({ width: 1000, height: 1000 });
   });
 });

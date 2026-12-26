@@ -18,6 +18,9 @@ pub enum Provider {
     Anthropic,
     OpenAI,
     Gemini,
+    Groq,
+    DeepSeek,
+    OpenRouter,
     /// Any server that speaks the chat-completions format, such as Ollama or LM Studio.
     Custom,
 }
@@ -28,6 +31,9 @@ impl Provider {
             Provider::Anthropic => "anthropic",
             Provider::OpenAI => "openai",
             Provider::Gemini => "gemini",
+            Provider::Groq => "groq",
+            Provider::DeepSeek => "deepseek",
+            Provider::OpenRouter => "openrouter",
             Provider::Custom => "custom",
         }
     }
@@ -36,6 +42,9 @@ impl Provider {
             Provider::Anthropic => "https://api.anthropic.com",
             Provider::OpenAI => "https://api.openai.com",
             Provider::Gemini => "https://generativelanguage.googleapis.com",
+            Provider::Groq => "https://api.groq.com/openai",
+            Provider::DeepSeek => "https://api.deepseek.com",
+            Provider::OpenRouter => "https://openrouter.ai/api",
             Provider::Custom => "",
         }
     }
@@ -98,6 +107,9 @@ fn base_for(req_base: &Option<String>, provider: Provider) -> Result<String> {
     match (provider, req_base) {
         (Provider::Custom, Some(u)) => check_base(u),
         (Provider::Custom, None) => Err(AppError::new("bad_address", "")),
+        // Lets the end-to-end tests stand in for a service. Release builds do not contain this.
+        #[cfg(debug_assertions)]
+        _ if std::env::var_os("SWM_TEST_AI").is_some() => Ok(format!("{}/{}", std::env::var("SWM_TEST_AI").unwrap_or_default(), provider.key_name())),
         _ => Ok(provider.default_base().into()),
     }
 }
@@ -196,8 +208,14 @@ fn build(req: &AiRequest, base: &str, key: Option<&str>, plain: bool) -> (String
             let model = req.model.trim_start_matches("models/");
             (format!("{base}/v1beta/models/{model}:streamGenerateContent?alt=sse"), vec![("x-goog-api-key", key.into())], body)
         }
-        Provider::Custom => {
-            let mut messages = vec![json!({"role":"system","content":req.system})];
+        Provider::Groq | Provider::DeepSeek | Provider::OpenRouter | Provider::Custom => {
+            // DeepSeek has no schema mode, and a retry goes without one, so the form is spelled out instead.
+            let spell_out = matches!(req.provider, Provider::DeepSeek) || (plain && req.provider != Provider::Custom);
+            let system = match &req.schema {
+                Some(s) if spell_out => format!("{}\n\nReply with one JSON object only, matching this JSON Schema:\n{s}", req.system),
+                _ => req.system.clone(),
+            };
+            let mut messages = vec![json!({"role":"system","content":system})];
             for m in &req.messages {
                 if m.images.is_empty() {
                     messages.push(json!({"role":m.role,"content":m.text}));
@@ -211,12 +229,35 @@ fn build(req: &AiRequest, base: &str, key: Option<&str>, plain: bool) -> (String
                     messages.push(json!({"role":m.role,"content":content}));
                 }
             }
-            let mut body = json!({"model":req.model,"messages":messages,"stream":true,"max_tokens":req.max_tokens});
+            let mut body = json!({"model":req.model,"messages":messages,"stream":true});
+            body[if req.provider == Provider::Groq { "max_completion_tokens" } else { "max_tokens" }] = req.max_tokens.into();
             if let (Some(s), false) = (&req.schema, plain) {
-                body["response_format"] = json!({"type":"json_schema","json_schema":{"name":"reply","strict":true,"schema":s}});
+                body["response_format"] = match req.provider {
+                    Provider::DeepSeek => json!({"type":"json_object"}),
+                    _ => json!({"type":"json_schema","json_schema":{"name":"reply","strict":true,"schema":s}}),
+                };
+            }
+            match req.provider {
+                Provider::Groq => {
+                    // Groq cannot stream a reply that follows a schema. It is fast enough to wait for the whole thing.
+                    body["stream"] = false.into();
+                    if !plain {
+                        body["reasoning_effort"] = if req.model.starts_with("qwen/") { "none" } else { "low" }.into();
+                    }
+                }
+                Provider::DeepSeek => {
+                    body["stream_options"] = json!({"include_usage":true});
+                    if !plain {
+                        body["thinking"] = json!({"type":"disabled"});
+                    }
+                }
+                // Only use hosts that honour the schema.
+                Provider::OpenRouter if !plain => body["provider"] = json!({"require_parameters":true}),
+                _ => {}
             }
             let headers = if key.is_empty() { vec![] } else { vec![("authorization", format!("Bearer {key}"))] };
-            (format!("{base}/v1/chat/completions"), headers, body)
+            let version = if req.provider == Provider::DeepSeek { "" } else { "/v1" };
+            (format!("{base}{version}/chat/completions"), headers, body)
         }
     }
 }
@@ -277,8 +318,11 @@ fn absorb(provider: Provider, ev: &Value, reply: &mut AiReply, finished: &mut bo
                 None => {}
             }
         }
-        Provider::Custom => {
-            if ev["error"].is_object() { return Err(classify(500, &ev.to_string())); }
+        Provider::Groq | Provider::DeepSeek | Provider::OpenRouter | Provider::Custom => {
+            if ev["error"].is_object() {
+                let status = num(&ev["error"]["code"]).filter(|n| (400..600).contains(n)).unwrap_or(500);
+                return Err(classify(status as u16, &ev.to_string()));
+            }
             let c = &ev["choices"][0];
             delta = c["delta"]["content"].as_str().filter(|s| !s.is_empty()).map(String::from);
             if let Some(n) = num(&ev["usage"]["prompt_tokens"]) { reply.input_tokens = n; }
@@ -286,6 +330,7 @@ fn absorb(provider: Provider, ev: &Value, reply: &mut AiReply, finished: &mut bo
             match c["finish_reason"].as_str() {
                 Some("length") => return Err(cut()),
                 Some("content_filter") => return Err(refused()),
+                Some("insufficient_system_resource" | "aborted" | "error") => return Err(AppError::new("provider_busy", "stopped early")),
                 Some(_) => *finished = true,
                 None => {}
             }
@@ -298,10 +343,13 @@ fn absorb(provider: Provider, ev: &Value, reply: &mut AiReply, finished: &mut bo
 /// Maps a provider failure to one of the app's error codes.
 pub fn classify(status: u16, body: &str) -> AppError {
     let low = body.to_lowercase();
-    let credits = ["insufficient_quota", "billing_error", "credit balance", "insufficient credits", "quota_exceeded"].iter().any(|s| low.contains(s));
+    let credits = ["insufficient_quota", "billing_error", "credit balance", "insufficient credits", "quota_exceeded", "insufficient balance"].iter().any(|s| low.contains(s));
     let code = match status {
         _ if credits => "no_credits",
         402 => "no_credits",
+        429 | 413 if ["per day", "per-day", "(tpd)", "(rpd)"].iter().any(|s| low.contains(s)) => "daily_limit",
+        413 if low.contains("per minute") => "over_allowance",
+        403 if low.contains("moderation") || low.contains("guardrail") => "refused",
         401 | 403 => "key_invalid",
         400 if low.contains("api_key_invalid") || low.contains("api key not valid") => "key_invalid",
         404 => "model_missing",
@@ -334,7 +382,9 @@ async fn send(client: &reqwest::Client, req: &AiRequest, base: &str, key: Option
             return Ok(res);
         }
         last = classify(status, &res.text().await.unwrap_or_default());
-        if status != 400 || last.code != "provider_rejected" {
+        // OpenRouter answers 404 when no host supports every option asked for.
+        let too_picky = req.provider == Provider::OpenRouter && matches!(status, 404 | 503);
+        if !too_picky && !(matches!(status, 400 | 422) && last.code == "provider_rejected") {
             break;
         }
     }
@@ -343,10 +393,18 @@ async fn send(client: &reqwest::Client, req: &AiRequest, base: &str, key: Option
 
 pub async fn run(req: &AiRequest, base: &str, key: Option<&str>, mut on_text: impl FnMut(String)) -> Result<AiReply> {
     let res = send(&http()?, req, base, key).await?;
-    let mut stream = res.bytes_stream();
     let mut buf: Vec<u8> = vec![];
     let mut reply = AiReply::default();
     let mut finished = false;
+    if req.provider == Provider::Groq {
+        let mut whole: Value = res.json().await.map_err(network_error)?;
+        whole["choices"][0]["delta"] = whole["choices"][0]["message"].take();
+        if let Some(t) = absorb(req.provider, &whole, &mut reply, &mut finished)? {
+            on_text(t);
+        }
+        return if reply.text.trim().is_empty() { Err(AppError::new("reply_invalid", "empty")) } else { Ok(reply) };
+    }
+    let mut stream = res.bytes_stream();
     while let Some(chunk) = stream.next().await {
         buf.extend_from_slice(&chunk.map_err(network_error)?);
         // Split on bytes, so a multi-byte character cut between chunks stays whole.
@@ -407,6 +465,16 @@ async fn models(provider: Provider, base: &str, key: Option<&str>) -> Result<Vec
     let r = match provider {
         Provider::Anthropic => client.get(format!("{base}/v1/models?limit=100")).header("x-api-key", key).header("anthropic-version", "2026-10-21"),
         Provider::Gemini => client.get(format!("{base}/v1beta/models?pageSize=200")).header("x-goog-api-key", key),
+        Provider::DeepSeek => client.get(format!("{base}/models")).bearer_auth(key),
+        Provider::OpenRouter => {
+            // The model list does not prove that a key works, so ask about the key first.
+            let res = client.get(format!("{base}/v1/key")).bearer_auth(key).send().await.map_err(network_error)?;
+            let status = res.status();
+            if !status.is_success() {
+                return Err(classify(status.as_u16(), &res.text().await.unwrap_or_default()));
+            }
+            client.get(format!("{base}/v1/models?input_modalities=image")).bearer_auth(key)
+        }
         _ => {
             let r = client.get(format!("{base}/v1/models"));
             if key.is_empty() { r } else { r.bearer_auth(key) }
@@ -530,6 +598,43 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn chat_services_get_what_they_support() {
+        let whole = json!({"choices":[{"message":{"content":"café"},"finish_reason":"stop"}],"usage":{"prompt_tokens":7,"completion_tokens":3}}).to_string();
+        let stream = sse(&[
+            json!({"choices":[{"delta":{"content":null,"reasoning_content":"no"}}]}),
+            json!({"choices":[{"delta":{"content":"café"},"finish_reason":"stop"}],"usage":{"prompt_tokens":7,"completion_tokens":3}}),
+        ]);
+        for (p, body, path, has, lacks) in [
+            (Provider::Groq, whole, "POST /v1/chat/completions", vec!["\"stream\":false", "json_schema", "max_completion_tokens"], vec!["\"max_tokens\""]),
+            (Provider::DeepSeek, stream.clone(), "POST /chat/completions", vec!["json_object", "\"disabled\"", "include_usage", "matching this JSON Schema"], vec!["json_schema"]),
+            (Provider::OpenRouter, stream, "POST /v1/chat/completions", vec!["json_schema", "require_parameters"], vec!["matching this JSON Schema"]),
+        ] {
+            let (base, h) = serve(vec![(200, body)]).await;
+            let r = run(&req(p), &base, Some("sk-secret"), |_| {}).await.unwrap();
+            assert_eq!(r, AiReply { text: "café".into(), input_tokens: 7, output_tokens: 3 }, "{p:?}");
+            let seen = h.await.unwrap().remove(0);
+            assert!(seen.starts_with(path) && seen.contains("Bearer sk-secret") && seen.contains("QUJD"), "{p:?}");
+            for t in has { assert!(seen.contains(t), "{p:?} should send {t}"); }
+            for t in lacks { assert!(!seen.contains(t), "{p:?} should not send {t}"); }
+        }
+    }
+
+    #[tokio::test]
+    async fn openrouter_retries_when_no_host_supports_the_schema() {
+        let ok = sse(&[json!({"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]})]);
+        let (base, h) = serve(vec![(404, r#"{"error":{"message":"No endpoints found that can handle the requested parameters."}}"#.into()), (200, ok)]).await;
+        assert_eq!(run(&req(Provider::OpenRouter), &base, Some("k"), |_| {}).await.unwrap().text, "ok");
+        let seen = h.await.unwrap();
+        assert!(!seen[1].contains("require_parameters") && seen[1].contains("matching this JSON Schema"));
+    }
+
+    #[tokio::test]
+    async fn openrouter_checks_the_key_before_listing_models() {
+        let (base, _h) = serve(vec![(401, "{}".into())]).await;
+        assert_eq!(models(Provider::OpenRouter, &base, Some("bad")).await.unwrap_err().code, "key_invalid");
+    }
+
+    #[tokio::test]
     async fn retries_once_without_optional_extras() {
         let ok = sse(&[json!({"type":"content_block_delta","delta":{"type":"text_delta","text":"ok"}}), json!({"type":"message_stop"})]);
         let (base, h) = serve(vec![(400, r#"{"error":{"message":"effort not supported"}}"#.into()), (200, ok)]).await;
@@ -547,6 +652,11 @@ mod tests {
             (429, "{}", "rate_limited"),
             (429, r#"{"error":{"code":"insufficient_quota"}}"#, "no_credits"),
             (404, "{}", "model_missing"),
+            (402, r#"{"error":{"message":"Insufficient Balance"}}"#, "no_credits"),
+            (429, r#"{"error":{"message":"Rate limit reached on requests per day (RPD): Limit 100"}}"#, "daily_limit"),
+            (429, r#"{"error":{"message":"Rate limit exceeded: free-models-per-day"}}"#, "daily_limit"),
+            (429, r#"{"error":{"message":"Rate limit reached on tokens per minute (TPM)"}}"#, "rate_limited"),
+            (413, r#"{"error":{"message":"Request too large on tokens per minute (TPM): Limit 8000, Requested 9100"}}"#, "over_allowance"),
             (529, "{}", "provider_busy"),
         ] {
             let (base, _h) = serve(vec![(status, body.into())]).await;

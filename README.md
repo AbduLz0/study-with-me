@@ -14,7 +14,7 @@ PowerPoint files need [LibreOffice](https://www.libreoffice.org/download/downloa
 
 ## Connect the AI
 
-Reading, notes, highlights and bookmarks work without any AI. To switch Nib on, open Settings, then AI connection, and follow the steps. You can use Claude, OpenAI, Gemini, or a server on your own computer such as Ollama. Use of these services is billed by them.
+Reading, notes, highlights and bookmarks work without any AI. To switch Nib on, open Settings, then AI connection, and follow the steps. You can use Claude, OpenAI, Gemini, Groq (has a free plan), DeepSeek, OpenRouter (one key for many other models), or a server on your own computer such as Ollama. Use of these services is billed by them.
 
 Your key is kept in your computer's password store. If there isn't one, the app keeps the key only until you close it, and tells you so.
 

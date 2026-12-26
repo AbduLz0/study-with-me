@@ -29,7 +29,7 @@ export const settingsSchema = group({
     saveChat: flag(false),
   }),
   ai: group({
-    provider: z.enum(["anthropic", "openai", "gemini", "custom"]).nullable().catch(null),
+    provider: z.enum(["anthropic", "openai", "gemini", "groq", "deepseek", "openrouter", "custom"]).nullable().catch(null),
     models: z.record(z.string(), z.string()).catch({}),
     baseUrl: text(""),
     consent: z.array(z.string()).catch([]),

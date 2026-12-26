@@ -8,7 +8,7 @@ use std::sync::Mutex;
 use tauri::State;
 
 const SERVICE: &str = "study-with-me";
-const NAMES: &[&str] = &["anthropic", "openai", "gemini", "custom", "elevenlabs"];
+const NAMES: &[&str] = &["anthropic", "openai", "gemini", "groq", "deepseek", "openrouter", "custom", "elevenlabs"];
 
 #[derive(Default)]
 pub struct Secrets {

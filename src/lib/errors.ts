@@ -8,6 +8,8 @@ const MESSAGES: Record<string, [string, Recovery?]> = {
   key_malformed: ["That doesn't look like a complete key. Copy it again and paste the whole thing."],
   no_credits: ["Your AI account is out of credit. Add some on the provider's billing page, then try again.", "ai-settings"],
   rate_limited: ["The AI service is asking us to slow down. Wait a minute, then try again.", "retry"],
+  daily_limit: ["You've used up today's allowance for this AI service. It comes back later, or you can pick another service in Settings.", "ai-settings"],
+  over_allowance: ["This slide is bigger than your AI account allows in one go. Pick another service in Settings, or raise your limit with the provider.", "ai-settings"],
   model_missing: ["Your account can't use this AI model. Pick another one in Settings.", "ai-settings"],
   provider_busy: ["The AI service is having trouble right now. It usually clears up in a few minutes.", "retry"],
   provider_rejected: ["The AI service couldn't handle that request. Try again, or pick another model in Settings.", "ai-settings"],

@@ -60,12 +60,12 @@ export function SetupWizard({ onDone, start }: { onDone: () => void; start?: AiP
       <p className="mb-5 text-ink-2">Nib thinks with an AI service that you choose. You connect it with a <strong className="font-[600] text-ink">key</strong>: a long password that lets this app use your account there. Which one would you like?</p>
       <div className="grid grid-cols-2 gap-3">
         {Object.values(PROVIDERS).map((p) => (
-          <button key={p.id} type="button" onClick={() => { setProvider(p.id); setError(""); setModels(null); }} className="rounded-2xl border border-line-strong px-5 py-4 text-left transition hover:border-accent hover:bg-accent-soft">
+          <button key={p.id} type="button" onClick={() => { setProvider(p.id); setError(""); setModels(null); }} className="rounded-2xl border border-line-strong px-4 py-3 text-left last:col-span-2 transition hover:border-accent hover:bg-accent-soft">
             <span className="block font-[600]">{p.name}</span><span className="text-[0.88rem] text-ink-2">{p.blurb}</span>
           </button>
         ))}
       </div>
-      <p className="mt-4 text-[0.87rem] text-ink-3">Not sure? Any of the first three works well. Reading slides, notes and bookmarks never need this.</p>
+      <p className="mt-4 text-[0.87rem] text-ink-3">Not sure? Any of the first three explains well. Groq has a free plan to try. Reading slides, notes and bookmarks never need this.</p>
     </div>
   );
 
@@ -82,12 +82,12 @@ export function SetupWizard({ onDone, start }: { onDone: () => void; start?: AiP
       <Field label={provider === "custom" ? "Key (if your server needs one)" : "Your key"} hint="Kept in your computer's password store, never in our files.">
         <span className="relative block">
           <input data-autofocus className="field pr-11 font-mono text-[0.88rem]" type={show ? "text" : "password"} autoComplete="off" spellCheck={false} placeholder={info.keyExample} value={key} onChange={(e) => setKey(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !busy && (key.trim() || provider === "custom") && void connect()} />
-          <IconButton icon={show ? EyeOff : Eye} label={show ? "Hide key" : "Show key"} size={16} className="tip-end absolute top-0.5 right-0.5" onClick={() => setShow(!show)} />
+          <span className="absolute top-0.5 right-0.5"><IconButton icon={show ? EyeOff : Eye} label={show ? "Hide key" : "Show key"} size={16} className="tip-end" onClick={() => setShow(!show)} /></span>
         </span>
       </Field>
       {models && models.length > 1 && <Field label="Model"><select className="field" value={settings.ai.models[info.id] ?? ""} onChange={(e) => setIn("ai", { models: { ...settings.ai.models, [info.id]: e.target.value } })}>{models.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</select></Field>}
       {error && <p role="alert" className="rounded-xl bg-peach-soft px-4 py-3 text-[0.92rem] text-peach-ink">{error}</p>}
-      <p className="text-[0.87rem] text-ink-3">{info.cost} A long explanation usually costs a few cents.</p>
+      <p className="text-[0.87rem] text-ink-3">{info.cost}</p>
       <Button tone="primary" disabled={busy || (provider !== "custom" && !key.trim() && !models)} onClick={() => void connect()}>{busy ? <><LoaderCircle size={17} className="animate-spin" aria-hidden />Checking…</> : "Connect"}</Button>
     </div>
   );

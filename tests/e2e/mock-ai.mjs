@@ -4,22 +4,36 @@ import http from "node:http";
 const lineId = (text, words) => new RegExp(`^(L\\d+) \\[[^\\]]*\\] .*${words}`, "mi").exec(text)?.[1] ?? null;
 const action = (o) => ({ type: "circle", line: null, phrase: null, box: null, to_line: null, to_box: null, text: null, color: "blue", cue: null, ...o });
 
+const SERVICE_MODELS = {
+  groq: ["openai/gpt-oss-120b", "whisper-large-v3", "qwen/qwen3.8-27b"], deepseek: ["deepseek-v4-pro", "deepseek-flash"],
+  openrouter: ["anthropic/claude-sonnet-5.6", "google/gemini-3.8-flash", "qwen/qwen3.8-flash"],
+};
+
 export function startMockAi() {
   const state = { requests: [], mode: "ok", delay: 12 };
   const server = http.createServer((req, res) => {
     let body = "";
     req.on("data", (d) => (body += d));
     req.on("end", async () => {
+      // "/groq/v1/…", "/deepseek/…" and "/openrouter/v1/…" stand in for those services.
+      const service = /^\/(groq|deepseek|openrouter)\//.exec(req.url)?.[1];
+      if (service) {
+        if (req.headers.authorization !== "Bearer good-key-01234567890123456789") { res.statusCode = 401; return res.end('{"error":{"message":"Invalid API Key"}}'); }
+        if (req.url.endsWith("/key")) return res.end('{"data":{}}');
+        if (req.url.includes("/models")) return res.end(JSON.stringify({ data: SERVICE_MODELS[service].map((id) => ({ id })) }));
+      }
       if (req.url === "/v1/models") return res.end(JSON.stringify({ data: [{ id: "mock-tutor" }] }));
       const r = JSON.parse(body);
       const last = r.messages.at(-1);
       const text = typeof last.content === "string" ? last.content : last.content.find((c) => c.type === "text").text;
       const images = typeof last.content === "string" ? [] : last.content.filter((c) => c.type === "image_url").map((c) => c.image_url.url);
-      state.requests.push({ system: r.messages[0].content, text, images, turns: r.messages.length, schema: r.response_format?.json_schema.schema });
+      state.requests.push({ system: r.messages[0].content, text, images, turns: r.messages.length, schema: r.response_format?.json_schema?.schema, service, raw: r });
+      if (state.mode === "daily") { res.statusCode = 429; return res.end('{"error":{"message":"Rate limit reached on requests per day (RPD): Limit 100"}}'); }
+      if (state.mode === "too-big") { res.statusCode = 413; return res.end('{"error":{"message":"Request too large on tokens per minute (TPM): Limit 8000, Requested 9100"}}'); }
       if (state.mode === "401") { res.statusCode = 401; return res.end("{}"); }
       if (state.mode === "429") { res.statusCode = 429; return res.end("{}"); }
       if (state.mode === "credits") { res.statusCode = 429; return res.end('{"error":{"code":"insufficient_quota"}}'); }
-      const props = Object.keys(r.response_format.json_schema.schema.properties);
+      const props = Object.keys((r.response_format.json_schema?.schema ?? JSON.parse(r.messages[0].content.split("matching this JSON Schema:\n")[1])).properties);
       const pub = lineId(text, "Public key \\(e"), priv = lineId(text, "Private key \\(d"), enc = lineId(text, "Encrypt$");
       const [, w, h] = /to (\d+),(\d+) at the bottom right/.exec(text) ?? [];
       const steps = [
@@ -31,6 +45,7 @@ export function startMockAi() {
       const out = state.mode === "garbage" ? "I would rather write a poem." : JSON.stringify(
         props.includes("ok") ? { ok: true } : props.includes("questions") ? { questions: quiz } : props.includes("verdict") ? { verdict: "partly", feedback: "Good start. Say what the public key cannot do." }
         : props.includes("reply") ? { reply: `Think of an open padlock you hand out. (You asked: ${/Student: (.*)$/s.exec(text)?.[1]})`, basis: "extra", steps: steps.slice(0, 1), offer_quiz: /quiz/i.test(text.split("Student:")[1]) } : { steps, ask: "Want me to show you an example?" });
+      if (!r.stream) return res.end(JSON.stringify({ choices: [{ message: { content: out }, finish_reason: "stop" }], usage: { prompt_tokens: 1200, completion_tokens: 300 } }));
       res.setHeader("content-type", "text/event-stream");
       const size = 60;
       for (let i = 0; i < out.length; i += size) {

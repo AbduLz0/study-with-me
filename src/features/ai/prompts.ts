@@ -6,6 +6,8 @@ export interface Learner { language: string; depth: string; personality: string;
 export interface SlideContext {
   course: string; chapter: string; document: string; slide: number; slideCount: number;
   lines: TextLine[]; before: string; after: string; space: Space; selection?: Selection;
+  /** Most text lines to include, and whether a close-up of the selection comes along. */
+  maxLines: number; closeUp: boolean;
 }
 
 const DEPTH: Record<string, string> = {
@@ -53,15 +55,14 @@ How to draw:
 }
 
 const px = (b: Box, s: Space) => [b[0] * s.width, b[1] * s.height, b[2] * s.width, b[3] * s.height].map(Math.round).join(",");
-const MAX_LINES = 140;
 
 export function slideBrief(c: SlideContext): string {
-  const shown = c.lines.slice(0, MAX_LINES);
+  const shown = c.lines.slice(0, c.maxLines);
   const parts = [
     `Course: ${c.course}\nChapter: ${c.chapter}\nLecture: ${c.document}, slide ${c.slide} of ${c.slideCount}`,
     `The first image is the full slide. Coordinates run from 0,0 at the top left to ${c.space.width},${c.space.height} at the bottom right. Give boxes as numbers in that range.`,
     shown.length
-      ? `Text lines on this slide, as id [x1,y1,x2,y2] text:\n${shown.map((l, i) => `L${i + 1} [${px(l.box, c.space)}] ${l.text.slice(0, 220)}`).join("\n")}${c.lines.length > MAX_LINES ? "\n(More lines are visible in the image.)" : ""}`
+      ? `Text lines on this slide, as id [x1,y1,x2,y2] text:\n${shown.map((l, i) => `L${i + 1} [${px(l.box, c.space)}] ${l.text.slice(0, 220)}`).join("\n")}${c.lines.length > c.maxLines ? "\n(More lines are visible in the image.)" : ""}`
       : "This slide has no readable text layer, so rely on the image and use boxes.",
   ];
   if (c.before) parts.push(`Previous slide, for context only: ${c.before}`);
@@ -72,7 +73,7 @@ export function slideBrief(c: SlideContext): string {
       const mx = (l.box[0] + l.box[2]) / 2, my = (l.box[1] + l.box[3]) / 2;
       return mx >= x0 && mx <= x1 && my >= y0 && my <= y1;
     });
-    parts.push(`The student selected the area [${px(c.selection.box, c.space)}]. The second image is a close-up of it.${inside.length ? ` It holds ${inside.map(({ i }) => `L${i + 1}`).join(", ")}.` : ""}`);
+    parts.push(`The student selected the area [${px(c.selection.box, c.space)}].${c.closeUp ? " The second image is a close-up of it." : ""}${inside.length ? ` It holds ${inside.map(({ i }) => `L${i + 1}`).join(", ")}.` : ""}`);
   }
   return parts.join("\n\n");
 }
@@ -80,6 +81,8 @@ export function slideBrief(c: SlideContext): string {
 export const ASK = {
   region: "Explain the selected area in three to six steps. Draw mainly inside it, and point elsewhere on the slide only when that connects something.",
   slide: "Teach this slide in four to eight steps. Begin with what the slide is about, follow the order a person should read it in, and finish with the one thing to remember.",
+  /** Added for services that allow only a short reply. */
+  brief: "Use at most four steps, with one or two drawings each.",
 };
 
 export const chatRules = "Answer the student's message. Keep it to a few sentences unless they ask for more. When their question is about something visible, also fill in steps that show it on the slide.";
